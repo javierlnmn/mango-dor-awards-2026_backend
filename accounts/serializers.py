@@ -13,5 +13,6 @@ class CustomUserSerializer(serializers.ModelSerializer):
             'last_name',
             'date_joined',
             'last_login',
+            'is_staff',
         )
-        read_only_fields = ('id', 'date_joined', 'last_login')
+        read_only_fields = ('id', 'date_joined', 'last_login', 'is_staff')
