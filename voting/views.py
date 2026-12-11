@@ -23,12 +23,7 @@ class VoteViewSet(
     def get_queryset(self):
         return self.request.user.votes.all()
 
-    @action(
-        detail=False,
-        methods=['delete'],
-        url_path='bulk-delete',
-        permission_classes=[WinnersRevealDateNotPassedPermission, IsAuthenticated],
-    )
+    @action(detail=False, methods=['delete'], url_path='bulk-delete')
     def bulk_delete(self, request, *args, **kwargs):
         vote_ids = request.query_params.getlist('ids[]', [])
         if not vote_ids:
@@ -47,26 +42,14 @@ class CategoryVotingViewSet(viewsets.GenericViewSet):
     serializer_class = VotingSerializer
     permission_classes = [WinnersRevealDateNotPassedPermission, IsAuthenticated]
 
-    @action(
-        detail=True,
-        methods=['get'],
-        url_path='progress',
-        permission_classes=[WinnersRevealDateNotPassedPermission, IsAuthenticated],
-        serializer_class=VotingSerializer,
-    )
+    @action(detail=True, methods=['get'], url_path='progress')
     def user_voting_progress(self, request, pk=None, *args, **kwargs):
         category = self.get_object()
         votes = category.votes.filter(user=request.user)
         serializer = self.get_serializer(votes, many=True)
         return Response(serializer.data)
 
-    @action(
-        detail=True,
-        methods=['post'],
-        url_path='vote',
-        permission_classes=[WinnersRevealDateNotPassedPermission, IsAuthenticated],
-        serializer_class=VotingSerializer,
-    )
+    @action(detail=True, methods=['post'], url_path='vote')
     def vote(self, request, pk=None, *args, **kwargs):
         category = self.get_object()
         serializer = self.get_serializer(
