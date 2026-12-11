@@ -2,7 +2,7 @@ from django.db import models
 from django.db.models import Count, Sum
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -10,7 +10,6 @@ from categories.models import Category
 from common.permissions import WinnersRevealDateNotPassedPermission, WinnersRevealDatePassedPermission
 from nominees.models import Nominee
 
-from .models import Vote
 from .serializers import CategoryVotingRankingSerializer, VotingSerializer
 
 
@@ -21,13 +20,9 @@ class VoteViewSet(
 ):
     serializer_class = VotingSerializer
     permission_classes = [WinnersRevealDateNotPassedPermission, IsAuthenticated]
-    queryset = Vote.objects.all()
 
-    def destroy(self, request, *args, **kwargs):
-        vote = self.get_object()
-        if vote.user != request.user:
-            raise PermissionDenied()
-        return super().destroy(request, *args, **kwargs)
+    def get_queryset(self):
+        return self.request.user.votes.all()
 
     @action(
         detail=False,
@@ -40,7 +35,7 @@ class VoteViewSet(
         if not vote_ids:
             raise ValidationError({'detail': 'Vote IDs are required.'})
 
-        votes = Vote.objects.filter(id__in=vote_ids, user=request.user)
+        votes = self.get_queryset().filter(id__in=vote_ids)
         if votes.count() != len(vote_ids):
             raise ValidationError({'detail': 'Some votes were not found.'})
 
