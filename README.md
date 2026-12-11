@@ -56,6 +56,25 @@ winner must likewise be one of its nominees.
 Nominees for a category are fetched with `/api/v1/nominees/nominees/?category={id}`; the category
 payload also carries its nominee IDs under `nominees`.
 
+## Live voting
+
+Voting happens live, during the gala, and an admin drives it. There are no category or candidate pages: everybody
+follows a single voting page.
+
+- **Unlock datetime.** `SiteParameters` holds the datetime (in `Europe/Madrid` time) from which voting is unlocked.
+  Before it, nothing can be opened.
+- **One category at a time.** A staff user opens a category, closes it, reveals its results and then moves on to the
+  next one. Each category goes through `locked → open → closed → revealed`. The admin can vote like anyone else.
+- **Anonymous tally.** While a category is open, voters see its votes grow in real time, but the bars carry no nominee
+  names. Names and the final ranking only appear on reveal.
+- **Same rules per category.** Every voter gives 4, 2 and 1 points to three different nominees of the open category.
+
+### Real-time updates
+
+Clients poll the live state every 1–2 seconds. Server-Sent Events were discarded: with Gunicorn, each open stream
+holds a worker, and without a pub/sub layer (e.g. Redis) the stream would still poll the database. For a group of
+friends, polling gives the same feel with no extra infrastructure.
+
 ## Prerequisites
 
 - Python 3.13 or higher
@@ -128,8 +147,8 @@ All routes are prefixed with `/api/v1/`.
 | `voting/`     | `votes/`, `votes/{id}/`, `votes/bulk-delete/`                                   |
 |               | `categories/{id}/vote/`, `categories/{id}/progress/`, `categories/{id}/results/` |
 
-Voting is gated by `SiteParameters.winners_reveal_datetime` (in `Europe/Madrid` time): casting/removing votes is only
-allowed **before** the reveal date, and `categories/{id}/results/` only **after** it.
+Votes can only be cast or removed while their category is **open**, and `categories/{id}/results/` only answers
+once the category is **revealed** — see [Live voting](#live-voting).
 
 ## Production (Docker)
 
