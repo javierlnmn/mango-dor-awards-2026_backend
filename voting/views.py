@@ -16,7 +16,6 @@ from .serializers import CategoryVotingRankingSerializer, VotingSerializer
 
 class VoteViewSet(
     viewsets.GenericViewSet,
-    mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.DestroyModelMixin,
 ):
@@ -76,14 +75,13 @@ class CategoryVotingViewSet(viewsets.GenericViewSet):
     )
     def vote(self, request, pk=None, *args, **kwargs):
         category = self.get_object()
-        payload = request.data.copy()
-        payload['category'] = category.id
-        payload['user'] = request.user.id
-        serializer = self.get_serializer(data=payload)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer = self.get_serializer(
+            data=request.data,
+            context={'request': request, 'category': category},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save(user=request.user, category=category)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(
         detail=True,

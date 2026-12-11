@@ -3,30 +3,19 @@ from rest_framework import serializers
 from categories.serializers import CategorySerializer
 from nominees.serializers import NomineeLiteSerializer
 
-from .models import Vote, VotingPointChoice
+from .models import Vote
 
 
 class VotingSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
-        if not attrs['category'].is_nominee_eligible(attrs['nominee']):
-            raise serializers.ValidationError('This nominee is not eligible in this category')
-        if Vote.objects.filter(
-            category=attrs['category'], user=attrs['user'], points=attrs['points']
-        ).exists():
-            raise serializers.ValidationError('You have already voted for this category with this points')
-        if Vote.objects.filter(
-            category=attrs['category'], user=attrs['user'], nominee=attrs['nominee']
-        ).exists():
-            raise serializers.ValidationError('You have already voted for this nominee in this category')
-        if Vote.objects.filter(category=attrs['category'], user=attrs['user']).count() >= 3:
-            raise serializers.ValidationError('You have already voted 3 times in this category')
-        if attrs['points'] not in [choice[0] for choice in VotingPointChoice.choices]:
-            raise serializers.ValidationError('Invalid voting point')
+        vote = Vote(user=self.context['request'].user, category=self.context['category'], **attrs)
+        vote.clean()
         return attrs
 
     class Meta:
         model = Vote
         fields = '__all__'
+        read_only_fields = ('user', 'category')
 
 
 class NomineeVotesSummarySerializer(serializers.Serializer):
