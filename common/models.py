@@ -28,12 +28,13 @@ class AbstractSingleton(models.Model):
 
 
 class SiteParameters(AbstractSingleton):
-    winners_reveal_date = models.DateField(null=True, blank=True)
+    winners_reveal_datetime = models.DateTimeField(null=True, blank=True)
 
     @property
-    def is_winners_reveal_date_passed(self):
-        today = timezone.now().date()
-        return today >= self.winners_reveal_date
+    def is_winners_reveal_datetime_passed(self):
+        if self.winners_reveal_datetime is None:
+            return False
+        return timezone.now() >= self.winners_reveal_datetime
 
     class Meta:
         verbose_name_plural = 'Site Parameters'

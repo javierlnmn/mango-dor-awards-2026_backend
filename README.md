@@ -128,7 +128,7 @@ All routes are prefixed with `/api/v1/`.
 | `voting/`     | `votes/`, `votes/{id}/`, `votes/bulk-delete/`                                   |
 |               | `categories/{id}/vote/`, `categories/{id}/progress/`, `categories/{id}/results/` |
 
-Voting is gated by `SiteParameters.winners_reveal_date`: casting/removing votes is only
+Voting is gated by `SiteParameters.winners_reveal_datetime` (in `Europe/Madrid` time): casting/removing votes is only
 allowed **before** the reveal date, and `categories/{id}/results/` only **after** it.
 
 ## Production (Docker)
