@@ -10,4 +10,8 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-        return Category.visible_to(self.request.user).prefetch_related('nominees')
+        return Category.visible_to(self.request.user).prefetch_related(
+            'nominees__images',
+            'nominees__moment_details__people__images',
+            'nominees__person_details',
+        )
