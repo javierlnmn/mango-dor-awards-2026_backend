@@ -1,5 +1,7 @@
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import models
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import Coalesce
 
 from common.models import SiteParameters
 from nominees.models import Nominee, NomineeType
@@ -13,6 +15,12 @@ class CategoryVotingStatus(models.TextChoices):
 
 
 LIVE_VOTING_STATUSES = (CategoryVotingStatus.OPEN, CategoryVotingStatus.CLOSED)
+
+NEXT_VOTING_STATUS = {
+    CategoryVotingStatus.LOCKED: CategoryVotingStatus.OPEN,
+    CategoryVotingStatus.OPEN: CategoryVotingStatus.CLOSED,
+    CategoryVotingStatus.CLOSED: CategoryVotingStatus.REVEALED,
+}
 
 
 class Category(models.Model):
@@ -31,6 +39,42 @@ class Category(models.Model):
     class Meta:
         verbose_name_plural = 'Categories'
         ordering = ['display_order', 'id']
+
+    @classmethod
+    def visible_to(cls, user):
+        if user.is_staff:
+            return cls.objects.all()
+        return cls.objects.exclude(voting_status=CategoryVotingStatus.LOCKED)
+
+    @classmethod
+    def get_live_category(cls):
+        live_category = cls.objects.filter(voting_status__in=LIVE_VOTING_STATUSES).first()
+        if live_category:
+            return live_category
+        return cls.objects.filter(voting_status=CategoryVotingStatus.REVEALED).last()
+
+    def move_to_voting_status(self, new_voting_status):
+        if NEXT_VOTING_STATUS.get(self.voting_status) != new_voting_status:
+            raise ValidationError(
+                {'voting_status': f'Cannot move from {self.voting_status} to {new_voting_status}.'}
+            )
+        self.voting_status = new_voting_status
+        self.clean()
+        self.save(update_fields=['voting_status'])
+
+    def ensure_open_for_voting(self):
+        if self.voting_status != CategoryVotingStatus.OPEN:
+            raise ValidationError({NON_FIELD_ERRORS: 'This category is not open for voting.'})
+
+    def rank_nominees(self):
+        votes_in_category = Q(votes__category=self)
+        return self.nominees.annotate(
+            total_points=Coalesce(Sum('votes__points', filter=votes_in_category), 0),
+            total_votes=Count('votes', filter=votes_in_category),
+        ).order_by('-total_points', '-total_votes', 'id')
+
+    def count_voters(self):
+        return self.votes.values('user').distinct().count()
 
     def is_nominee_eligible(self, nominee):
         return self.nominees.filter(pk=nominee.pk).exists()

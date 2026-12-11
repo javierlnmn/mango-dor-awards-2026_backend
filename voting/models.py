@@ -1,8 +1,8 @@
-from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
 
 from accounts.models import CustomUser
-from categories.models import Category, CategoryVotingStatus
+from categories.models import Category
 from nominees.models import Nominee
 
 
@@ -10,12 +10,6 @@ class VotingPointChoice(models.IntegerChoices):
     ONE_POINT = 1, '1 point'
     TWO_POINTS = 2, '2 points'
     FOUR_POINTS = 4, '4 points'
-
-
-class VotingProgress(models.TextChoices):
-    NOT_STARTED = 'not_started', 'Not Started'
-    IN_PROGRESS = 'in_progress', 'In Progress'
-    COMPLETED = 'completed', 'Completed'
 
 
 class Vote(models.Model):
@@ -27,9 +21,19 @@ class Vote(models.Model):
     class Meta:
         unique_together = ['user', 'nominee', 'category']
 
+    @classmethod
+    @transaction.atomic
+    def replace_ballot(cls, user, category, picks):
+        category.ensure_open_for_voting()
+
+        cls.objects.filter(user=user, category=category).delete()
+        for pick in picks:
+            vote = cls(user=user, category=category, **pick)
+            vote.clean()
+            vote.save()
+
     def clean(self):
-        if self.category.voting_status != CategoryVotingStatus.OPEN:
-            raise ValidationError({NON_FIELD_ERRORS: 'This category is not open for voting.'})
+        self.category.ensure_open_for_voting()
 
         votes_qs = Vote.objects.filter(user=self.user, category=self.category)
         if self.pk:
@@ -46,11 +50,8 @@ class Vote(models.Model):
         if votes_qs.filter(points=self.points).exists():
             errors['points'] = f'You have already given {self.get_points_display()} in this category.'
 
-        if votes_qs.count() >= 3:
-            errors['__all__'] = 'You have already voted 3 times in this category.'
-
         if errors:
             raise ValidationError(errors)
 
     def __str__(self):
-        return f'{self.user} voted {self.get_points_display()} points for {self.nominee} in {self.category}'
+        return f'{self.user} gave {self.get_points_display()} to {self.nominee} in {self.category}'

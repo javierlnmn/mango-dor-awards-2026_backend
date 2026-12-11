@@ -1,29 +1,47 @@
 from rest_framework import serializers
 
-from categories.serializers import CategorySerializer
-from nominees.serializers import NomineeLiteSerializer
+from categories.models import Category, CategoryVotingStatus
 
 from .models import Vote
 
 
-class VotingSerializer(serializers.ModelSerializer):
-    def validate(self, attrs):
-        vote = Vote(user=self.context['request'].user, category=self.context['category'], **attrs)
-        vote.clean()
-        return attrs
-
+class BallotPickSerializer(serializers.ModelSerializer):
     class Meta:
         model = Vote
-        fields = '__all__'
-        read_only_fields = ('user', 'category')
+        fields = ('nominee', 'points')
 
 
-class NomineeVotesSummarySerializer(serializers.Serializer):
-    nominee = NomineeLiteSerializer(read_only=True)
-    total_votes = serializers.IntegerField(read_only=True)
-    total_points = serializers.IntegerField(read_only=True)
+class CategoryBoardSerializer(serializers.ModelSerializer):
+    voter_count = serializers.SerializerMethodField()
+    tally = serializers.SerializerMethodField()
+    user_votes = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Category
+        fields = ('voting_status', 'voter_count', 'tally', 'user_votes')
+
+    def get_voter_count(self, category):
+        return category.count_voters()
+
+    def get_tally(self, category):
+        is_revealed = category.voting_status == CategoryVotingStatus.REVEALED
+        return [
+            {
+                'nominee': nominee.id if is_revealed else None,
+                'total_points': nominee.total_points,
+                'total_votes': nominee.total_votes,
+            }
+            for nominee in category.rank_nominees()
+        ]
+
+    def get_user_votes(self, category):
+        user = self.context['request'].user
+        if not user.is_authenticated:
+            return []
+        return BallotPickSerializer(category.votes.filter(user=user), many=True).data
 
 
-class CategoryVotingRankingSerializer(serializers.Serializer):
-    category = CategorySerializer(read_only=True)
-    nominees = NomineeVotesSummarySerializer(many=True, read_only=True)
+class LiveVotingSerializer(serializers.Serializer):
+    voting_unlock_datetime = serializers.DateTimeField(allow_null=True)
+    is_voting_unlocked = serializers.BooleanField()
+    live_category_id = serializers.IntegerField(allow_null=True)
