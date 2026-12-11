@@ -5,6 +5,6 @@ from .models import SiteParameters
 
 @admin.register(SiteParameters)
 class SiteParametersAdmin(admin.ModelAdmin):
-    list_display = ('winners_reveal_datetime',)
-    search_fields = ('winners_reveal_datetime',)
-    list_filter = ('winners_reveal_datetime',)
+    list_display = ('voting_unlock_datetime',)
+    search_fields = ('voting_unlock_datetime',)
+    list_filter = ('voting_unlock_datetime',)
