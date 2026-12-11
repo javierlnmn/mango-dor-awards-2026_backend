@@ -26,7 +26,6 @@ urlpatterns = [
     path('jet/dashboard/', include('jet.dashboard.urls', 'jet-dashboard')),
     # API URLs
     path('api/v1/auth/', include('accounts.urls')),
-    path('api/v1/common/', include('common.urls')),
     path('api/v1/categories/', include('categories.urls')),
     path('api/v1/nominees/', include('nominees.urls')),
     path('api/v1/voting/', include('voting.urls')),
