@@ -9,10 +9,10 @@ Development runs directly on your machine (no Docker). Docker is only used for p
 | App          | Responsibility                                                        |
 | ------------ | --------------------------------------------------------------------- |
 | `accounts`   | Custom user model, JWT auth, Google OAuth, email whitelist            |
-| `common`     | Site-wide singleton parameters and shared permissions                 |
+| `common`     | Site-wide singleton parameters                                        |
 | `nominees`   | Nominees of every type, their images, and per-type detail models      |
 | `categories` | Award categories (read-only API)                                      |
-| `voting`     | `Vote` model plus every voting endpoint                               |
+| `voting`     | `Vote` model, live state, boards, ballots and status actions          |
 
 ## Nominees
 
@@ -52,8 +52,8 @@ list of nominees running in it (`Category.nominees`, M2M). Only nominees on that
 for; anything else is rejected with a 400. The type acts as the constraint on the list — the admin
 only offers nominees of the category's type, and mixed types are refused on save.
 
-Nominees for a category are fetched with `/api/v1/nominees/nominees/?category={id}`; the category
-payload also carries its nominee IDs under `nominees`.
+There is no nominees endpoint: a category payload carries its full nominees under `nominees`, so locked
+categories keep their nominees hidden too.
 
 ## Live voting
 
@@ -67,6 +67,8 @@ follows a single voting page.
 - **Anonymous tally.** While a category is open, voters see its votes grow in real time, but the bars carry no nominee
   names. Names and the final ranking only appear on reveal.
 - **Same rules per category.** Every voter gives 4, 2 and 1 points to three different nominees of the open category.
+- **Navigation.** Voters can go back to past categories to see their results. They cannot go past the live one.
+  The live category is the open or closed one; between categories, it is the last revealed one.
 
 ### Real-time updates
 
@@ -140,14 +142,19 @@ All routes are prefixed with `/api/v1/`.
 | Prefix        | Endpoints                                                                       |
 | ------------- | ------------------------------------------------------------------------------- |
 | `auth/`       | `profile/`, `logout/`, `token/`, `token/refresh/`, `google-auth/`               |
-| `common/`     | `site-parameters/`                                                              |
-| `nominees/`   | `nominees/`, `nominees/{id}/` — filters: `?type=person\|moment\|image`, `?category={id}` |
 | `categories/` | `categories/`, `categories/{id}/`                                               |
-| `voting/`     | `votes/`, `votes/{id}/`, `votes/bulk-delete/`                                   |
-|               | `categories/{id}/vote/`, `categories/{id}/progress/`, `categories/{id}/results/` |
+| `voting/`     | `live/`, `categories/{id}/board/`, `categories/{id}/ballot/`                     |
+|               | `categories/{id}/open/`, `categories/{id}/close/`, `categories/{id}/reveal/` (staff) |
 
-Votes can only be cast or removed while their category is **open**, and `categories/{id}/results/` only answers
-once the category is **revealed** — see [Live voting](#live-voting).
+- `live/` — the unlock datetime and the id of the live category. Clients poll it.
+- `categories/{id}/board/` — voting status, voter count, the tally and the user's own votes. While the category is
+  open or closed, tally entries carry `nominee: null`; once revealed, they carry the nominee id.
+- `categories/{id}/ballot/` (`PUT`) — replaces the user's votes in the category with the given list of
+  `{nominee, points}` in one transaction. Only allowed while the category is **open**.
+- `open/`, `close/`, `reveal/` — move a category one step forward. Staff only.
+
+Locked categories are hidden from non-staff users in every endpoint above and in `categories/`. See
+[Live voting](#live-voting).
 
 ## Production (Docker)
 
