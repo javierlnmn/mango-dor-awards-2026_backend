@@ -23,9 +23,6 @@ class NomineeVotesSummarySerializer(serializers.Serializer):
     total_votes = serializers.IntegerField(read_only=True)
     total_points = serializers.IntegerField(read_only=True)
 
-    class Meta:
-        order_by = ['-total_points', '-total_votes']
-
 
 class CategoryVotingRankingSerializer(serializers.Serializer):
     category = CategorySerializer(read_only=True)

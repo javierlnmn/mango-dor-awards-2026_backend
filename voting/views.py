@@ -1,5 +1,5 @@
-from django.db import models
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import Coalesce
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -8,7 +8,6 @@ from rest_framework.response import Response
 
 from categories.models import Category
 from common.permissions import WinnersRevealDateNotPassedPermission, WinnersRevealDatePassedPermission
-from nominees.models import Nominee
 
 from .serializers import CategoryVotingRankingSerializer, VotingSerializer
 
@@ -87,27 +86,24 @@ class CategoryVotingViewSet(viewsets.GenericViewSet):
     )
     def results(self, request, pk=None, *args, **kwargs):
         category = self.get_object()
+        votes_in_category = Q(votes__category=category)
 
-        nominees_with_votes = (
-            Nominee.objects.filter(votes__category=category)
-            .annotate(
-                total_votes=Count('votes', filter=models.Q(votes__category=category)),
-                total_points=Sum('votes__points', filter=models.Q(votes__category=category)),
-            )
-            .order_by('-total_points', '-total_votes')
+        ranked_nominees = category.nominees.annotate(
+            total_votes=Count('votes', filter=votes_in_category),
+            total_points=Coalesce(Sum('votes__points', filter=votes_in_category), 0),
+        ).order_by('-total_points', '-total_votes')
+
+        serializer = self.get_serializer(
+            {
+                'category': category,
+                'nominees': [
+                    {
+                        'nominee': nominee,
+                        'total_votes': nominee.total_votes,
+                        'total_points': nominee.total_points,
+                    }
+                    for nominee in ranked_nominees
+                ],
+            }
         )
-
-        serializer_data = {
-            'category': category,
-            'nominees': [
-                {
-                    'nominee': nominee,
-                    'total_votes': nominee.total_votes or 0,
-                    'total_points': nominee.total_points or 0,
-                }
-                for nominee in nominees_with_votes
-            ],
-        }
-
-        serializer = self.get_serializer(serializer_data)
         return Response(serializer.data)
