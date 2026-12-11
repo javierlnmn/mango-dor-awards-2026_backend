@@ -41,10 +41,9 @@ class CategoryAdminForm(forms.ModelForm):
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     form = CategoryAdminForm
-    list_display = ('name', 'code', 'nominee_type', 'slug')
+    list_display = ('name', 'code', 'nominee_type', 'voting_status', 'display_order')
     search_fields = ('name', 'code')
-    list_filter = ('name', 'code', 'nominee_type')
-    exclude = ('winner',)
+    list_filter = ('nominee_type', 'voting_status')
     filter_horizontal = ('nominees',)
 
     inlines = [VoteInline]

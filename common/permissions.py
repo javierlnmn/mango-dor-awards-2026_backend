@@ -1,17 +1,19 @@
 from rest_framework.permissions import BasePermission
 
+from categories.models import CategoryVotingStatus
+
 from .models import SiteParameters
 
 
-class WinnersRevealDatePassedPermission(BasePermission):
-    message = 'Reveal date has not passed yet.'
+class VotingUnlockedPermission(BasePermission):
+    message = 'Voting is not unlocked yet.'
 
     def has_permission(self, request, view):
         return SiteParameters.load().is_voting_unlocked
 
 
-class WinnersRevealDateNotPassedPermission(BasePermission):
-    message = 'Reveal date has passed.'
+class CategoryRevealedPermission(BasePermission):
+    message = 'Category results have not been revealed yet.'
 
-    def has_permission(self, request, view):
-        return not SiteParameters.load().is_voting_unlocked
+    def has_object_permission(self, request, view, obj):
+        return obj.voting_status == CategoryVotingStatus.REVEALED

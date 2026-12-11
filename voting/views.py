@@ -6,8 +6,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from categories.models import Category
-from common.permissions import WinnersRevealDateNotPassedPermission, WinnersRevealDatePassedPermission
+from categories.models import Category, CategoryVotingStatus
+from common.permissions import CategoryRevealedPermission, VotingUnlockedPermission
 
 from .serializers import CategoryVotingRankingSerializer, VotingSerializer
 
@@ -18,10 +18,10 @@ class VoteViewSet(
     mixins.DestroyModelMixin,
 ):
     serializer_class = VotingSerializer
-    permission_classes = [WinnersRevealDateNotPassedPermission, IsAuthenticated]
+    permission_classes = [VotingUnlockedPermission, IsAuthenticated]
 
     def get_queryset(self):
-        return self.request.user.votes.all()
+        return self.request.user.votes.filter(category__voting_status=CategoryVotingStatus.OPEN)
 
     @action(detail=False, methods=['delete'], url_path='bulk-delete')
     def bulk_delete(self, request, *args, **kwargs):
@@ -40,7 +40,7 @@ class VoteViewSet(
 class CategoryVotingViewSet(viewsets.GenericViewSet):
     queryset = Category.objects.all()
     serializer_class = VotingSerializer
-    permission_classes = [WinnersRevealDateNotPassedPermission, IsAuthenticated]
+    permission_classes = [VotingUnlockedPermission, IsAuthenticated]
 
     @action(detail=True, methods=['get'], url_path='progress')
     def user_voting_progress(self, request, pk=None, *args, **kwargs):
@@ -64,7 +64,7 @@ class CategoryVotingViewSet(viewsets.GenericViewSet):
         detail=True,
         methods=['get'],
         url_path='results',
-        permission_classes=[WinnersRevealDatePassedPermission],
+        permission_classes=[CategoryRevealedPermission],
         serializer_class=CategoryVotingRankingSerializer,
     )
     def results(self, request, pk=None, *args, **kwargs):

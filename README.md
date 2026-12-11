@@ -50,8 +50,7 @@ pick the type and save, then the matching detail inline appears on the change pa
 A category declares which nominee type it accepts (`Category.nominee_type`) and holds the explicit
 list of nominees running in it (`Category.nominees`, M2M). Only nominees on that list can be voted
 for; anything else is rejected with a 400. The type acts as the constraint on the list — the admin
-only offers nominees of the category's type, and mixed types are refused on save. A category's
-winner must likewise be one of its nominees.
+only offers nominees of the category's type, and mixed types are refused on save.
 
 Nominees for a category are fetched with `/api/v1/nominees/nominees/?category={id}`; the category
 payload also carries its nominee IDs under `nominees`.

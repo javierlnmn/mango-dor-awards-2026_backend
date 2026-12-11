@@ -6,7 +6,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.models import CustomUser
-from categories.models import Category
+from categories.models import Category, CategoryVotingStatus
 from common.models import SiteParameters
 from nominees.models import Nominee, NomineeType
 
@@ -15,7 +15,7 @@ from .models import Vote, VotingPointChoice
 
 class VotingTestCase(APITestCase):
     def setUp(self):
-        self.open_voting()
+        self.unlock_voting()
         self.voter = CustomUser.objects.create_user(username='voter@example.com')
         self.other_voter = CustomUser.objects.create_user(username='other@example.com')
         self.first_nominee = Nominee.objects.create(type=NomineeType.PERSON, name='First')
@@ -23,15 +23,23 @@ class VotingTestCase(APITestCase):
         self.third_nominee = Nominee.objects.create(type=NomineeType.PERSON, name='Third')
         self.outsider_nominee = Nominee.objects.create(type=NomineeType.PERSON, name='Outsider')
         self.category = Category.objects.create(
-            code='TST', name='Test category', nominee_type=NomineeType.PERSON, slug='test-category'
+            code='TST',
+            name='Test category',
+            nominee_type=NomineeType.PERSON,
+            slug='test-category',
+            voting_status=CategoryVotingStatus.OPEN,
         )
         self.category.nominees.set([self.first_nominee, self.second_nominee, self.third_nominee])
 
-    def open_voting(self):
-        SiteParameters(winners_reveal_datetime=timezone.now() + timedelta(days=1)).save()
+    def unlock_voting(self):
+        SiteParameters(voting_unlock_datetime=timezone.now() - timedelta(days=1)).save()
 
-    def reveal_winners(self):
-        SiteParameters(winners_reveal_datetime=timezone.now() - timedelta(days=1)).save()
+    def lock_voting(self):
+        SiteParameters(voting_unlock_datetime=timezone.now() + timedelta(days=1)).save()
+
+    def set_category_voting_status(self, voting_status):
+        self.category.voting_status = voting_status
+        self.category.save()
 
     def cast_vote(self, user, nominee, points):
         return Vote.objects.create(user=user, nominee=nominee, category=self.category, points=points)
@@ -43,6 +51,10 @@ class VoteModelRulesTests(VotingTestCase):
         with self.assertRaises(ValidationError) as raised:
             vote.clean()
         self.assertIn(field, raised.exception.message_dict)
+
+    def test_rejects_vote_when_category_not_open(self):
+        self.set_category_voting_status(CategoryVotingStatus.CLOSED)
+        self.assert_vote_rejected_on('__all__', self.first_nominee, VotingPointChoice.ONE_POINT)
 
     def test_rejects_nominee_not_running_in_category(self):
         self.assert_vote_rejected_on('nominee', self.outsider_nominee, VotingPointChoice.ONE_POINT)
@@ -86,8 +98,16 @@ class CategoryVoteEndpointTests(VotingTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('nominee', response.data)
 
-    def test_rejects_vote_after_reveal(self):
-        self.reveal_winners()
+    def test_rejects_vote_when_category_closed(self):
+        self.set_category_voting_status(CategoryVotingStatus.CLOSED)
+        self.client.force_authenticate(self.voter)
+        response = self.client.post(
+            self.vote_url(), {'nominee': self.first_nominee.id, 'points': VotingPointChoice.ONE_POINT}
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_rejects_vote_before_voting_unlock(self):
+        self.lock_voting()
         self.client.force_authenticate(self.voter)
         response = self.client.post(
             self.vote_url(), {'nominee': self.first_nominee.id, 'points': VotingPointChoice.ONE_POINT}
@@ -116,6 +136,14 @@ class VoteOwnershipEndpointTests(VotingTestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertTrue(Vote.objects.filter(id=other_vote.id).exists())
 
+    def test_cannot_delete_vote_once_category_closed(self):
+        own_vote = self.cast_vote(self.voter, self.first_nominee, VotingPointChoice.ONE_POINT)
+        self.set_category_voting_status(CategoryVotingStatus.CLOSED)
+        self.client.force_authenticate(self.voter)
+        response = self.client.delete(f'/api/v1/voting/votes/{own_vote.id}/')
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Vote.objects.filter(id=own_vote.id).exists())
+
     def test_cannot_bulk_delete_vote_of_other_user(self):
         other_vote = self.cast_vote(self.other_voter, self.first_nominee, VotingPointChoice.ONE_POINT)
         self.client.force_authenticate(self.voter)
@@ -132,18 +160,18 @@ class CategoryResultsEndpointTests(VotingTestCase):
         self.cast_vote(self.voter, self.first_nominee, VotingPointChoice.ONE_POINT)
         self.cast_vote(self.voter, self.second_nominee, VotingPointChoice.FOUR_POINTS)
         self.cast_vote(self.other_voter, self.second_nominee, VotingPointChoice.TWO_POINTS)
-        self.reveal_winners()
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
         response = self.client.get(self.results_url())
         ranking = [(entry['nominee']['id'], entry['total_points']) for entry in response.data['nominees']]
         self.assertEqual(
             ranking, [(self.second_nominee.id, 6), (self.first_nominee.id, 1), (self.third_nominee.id, 0)]
         )
 
-    def test_hides_results_before_reveal(self):
+    def test_hides_results_while_category_open(self):
         self.client.force_authenticate(self.voter)
         response = self.client.get(self.results_url())
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-    def test_rejects_anonymous_request_before_reveal(self):
+    def test_rejects_anonymous_request_while_category_open(self):
         response = self.client.get(self.results_url())
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

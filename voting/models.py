@@ -1,8 +1,8 @@
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import models
 
 from accounts.models import CustomUser
-from categories.models import Category
+from categories.models import Category, CategoryVotingStatus
 from nominees.models import Nominee
 
 
@@ -28,6 +28,9 @@ class Vote(models.Model):
         unique_together = ['user', 'nominee', 'category']
 
     def clean(self):
+        if self.category.voting_status != CategoryVotingStatus.OPEN:
+            raise ValidationError({NON_FIELD_ERRORS: 'This category is not open for voting.'})
+
         votes_qs = Vote.objects.filter(user=self.user, category=self.category)
         if self.pk:
             votes_qs = votes_qs.exclude(pk=self.pk)

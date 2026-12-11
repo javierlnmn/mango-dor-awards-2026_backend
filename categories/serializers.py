@@ -1,13 +1,11 @@
 from rest_framework import serializers
 
-from nominees.serializers import NomineeSerializer
 from voting.models import VotingProgress
 
 from .models import Category
 
 
 class CategorySerializer(serializers.ModelSerializer):
-    winner = NomineeSerializer(read_only=True)
     user_voting_progress = serializers.SerializerMethodField()
 
     def get_user_voting_progress(self, obj):
