@@ -25,14 +25,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        user = serializer.user
-        response = super().post(request, *args, **kwargs)
-
-        if response.status_code == 200:
-            response.data['user'] = CustomUserSerializer(user).data
-
-        return response
+        return Response({**serializer.validated_data, 'user': CustomUserSerializer(serializer.user).data})
 
 
 class LogoutView(generics.GenericAPIView):
@@ -54,7 +47,7 @@ class GoogleAuthView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        token = request.data.get('credential') or request.data.get('token')
+        token = request.data.get('credential')
         if not token:
             return Response({'error': 'Missing token'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -73,10 +66,9 @@ class GoogleAuthView(APIView):
         first_name = user_data.get('given_name', '')
         last_name = user_data.get('family_name', '')
 
-        user, created = CustomUser.objects.get_or_create(
+        user, _ = CustomUser.objects.get_or_create(
             username=email,
             defaults={
-                'username': email,
                 'first_name': first_name,
                 'last_name': last_name,
             },
