@@ -162,7 +162,7 @@ Locked categories are hidden from non-staff users in every endpoint above and in
 docker compose up --build -d
 ```
 
-- `web` — Gunicorn on port `8001`, runs `migrate` on start; static files served by WhiteNoise.
+- `web` — Gunicorn on port `8000`, runs `migrate` on start; static files served by WhiteNoise.
 - `media` — nginx serving `/media/` on port `80` (see `nginx-media.conf`).
 
 Both services read the same `.env` file. Static files, media and the SQLite database live in

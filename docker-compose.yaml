@@ -7,9 +7,9 @@ services:
       - db_data:/data/app/db
     env_file:
       - .env
-    command: sh -c "poetry run python manage.py migrate && poetry run gunicorn mangodorawards.wsgi:application --bind 0.0.0.0:8001"
+    command: sh -c "poetry run python manage.py migrate && poetry run gunicorn mangodorawards.wsgi:application --bind 0.0.0.0:8000"
     expose:
-      - "8001"
+      - "8000"
 
   media:
     image: nginx:alpine
