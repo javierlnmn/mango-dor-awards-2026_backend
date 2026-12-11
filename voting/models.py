@@ -34,11 +34,14 @@ class Vote(models.Model):
 
         errors = {}
 
+        if not self.category.is_nominee_eligible(self.nominee):
+            errors['nominee'] = 'This nominee is not running in this category.'
+
         if votes_qs.filter(nominee=self.nominee).exists():
             errors['nominee'] = 'You have already voted for this nominee in this category.'
 
         if votes_qs.filter(points=self.points).exists():
-            errors['points'] = f'Already assigned {self.get_points_display()} points in this category.'
+            errors['points'] = f'You have already given {self.get_points_display()} in this category.'
 
         if votes_qs.count() >= 3:
             errors['__all__'] = 'You have already voted 3 times in this category.'
