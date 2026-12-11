@@ -19,7 +19,9 @@ class CategoryVotingStatusRulesTests(TestCase):
         self.second_category = self.create_category('SND')
 
     def create_category(self, code):
-        return Category.objects.create(code=code, name=code, nominee_type=NomineeType.PERSON, slug=code.lower())
+        return Category.objects.create(
+            code=code, name=code, nominee_type=NomineeType.PERSON, slug=code.lower()
+        )
 
     def test_rejects_opening_before_voting_unlock(self):
         SiteParameters(voting_unlock_datetime=timezone.now() + timedelta(days=1)).save()
