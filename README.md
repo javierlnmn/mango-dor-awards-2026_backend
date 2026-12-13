@@ -11,7 +11,7 @@ Development runs directly on your machine (no Docker). Docker is only used for p
 | `accounts`   | Custom user model, JWT auth, Google OAuth, email whitelist            |
 | `common`     | Site-wide singleton parameters                                        |
 | `nominees`   | Nominees of every type, their images, and per-type detail models      |
-| `categories` | Award categories (read-only API)                                      |
+| `categories` | Award categories                                                      |
 | `voting`     | `Vote` model, live state, boards, ballots and status actions          |
 
 ## Nominees
@@ -52,8 +52,8 @@ list of nominees running in it (`Category.nominees`, M2M). Only nominees on that
 for; anything else is rejected with a 400. The type acts as the constraint on the list — the admin
 only offers nominees of the category's type, and mixed types are refused on save.
 
-There is no nominees endpoint: a category payload carries its full nominees under `nominees`, so locked
-categories keep their nominees hidden too.
+Voters get nominees only inside a category payload, under `nominees`, so locked categories keep their
+nominees hidden too. The `nominees/` endpoint is for staff only.
 
 ## Live voting
 
@@ -142,7 +142,8 @@ All routes are prefixed with `/api/v1/`.
 | Prefix        | Endpoints                                                                       |
 | ------------- | ------------------------------------------------------------------------------- |
 | `auth/`       | `profile/`, `logout/`, `token/`, `token/refresh/`, `google-auth/`               |
-| `categories/` | `categories/`, `categories/{id}/`                                               |
+| `categories/` | `categories/`, `categories/{id}/`, `categories/{id}/image/`, `categories/order/` (writes: staff) |
+| `nominees/`   | `nominees/`, `nominees/{id}/`, `nominees/{id}/image/` (staff)                   |
 | `voting/`     | `live/`, `categories/{id}/board/`, `categories/{id}/ballot/`                     |
 |               | `categories/{id}/open/`, `categories/{id}/close/`, `categories/{id}/reveal/` (staff) |
 
@@ -152,6 +153,14 @@ All routes are prefixed with `/api/v1/`.
 - `categories/{id}/ballot/` (`PUT`) — replaces the user's votes in the category with the given list of
   `{nominee, points}` in one transaction. Only allowed while the category is **open**.
 - `open/`, `close/`, `reveal/` — move a category one step forward. Staff only.
+- `categories/` writes (`POST`, `PUT`, `DELETE`) — staff only, and only while the category is **locked**. The slug
+  comes from the name, and a new category goes to the end of the gala order. All nominees must match the
+  category's `nominee_type`.
+- `categories/order/` (`PUT`) — sets the gala order from the full list of category ids. Only locked categories can
+  change their position.
+- `nominees/` — staff-only create, update and delete. The type-specific `details` are optional, and are written in
+  the same request when given. The type cannot change after creation. A nominee of a category that is not locked cannot be deleted.
+- `image/` (`PUT`, multipart) — sets the category image, or replaces the nominee's images with one main image.
 
 Locked categories are hidden from non-staff users in every endpoint above and in `categories/`. See
 [Live voting](#live-voting).
