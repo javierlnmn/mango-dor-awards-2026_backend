@@ -1,7 +1,8 @@
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce
+from django.utils.text import slugify
 
 from common.models import SiteParameters
 from nominees.models import Nominee, NomineeType
@@ -61,6 +62,30 @@ class Category(models.Model):
         self.voting_status = new_voting_status
         self.clean()
         self.save(update_fields=['voting_status'])
+
+    @classmethod
+    @transaction.atomic
+    def reorder(cls, ordered_category_ids):
+        categories = list(cls.objects.all())
+        current_category_ids = [category.id for category in categories]
+        if sorted(ordered_category_ids) != sorted(current_category_ids):
+            raise ValidationError({'categories': 'The new order must list every category once.'})
+        for category in categories:
+            has_moved = ordered_category_ids.index(category.id) != current_category_ids.index(category.id)
+            if has_moved and category.voting_status != CategoryVotingStatus.LOCKED:
+                raise ValidationError({'categories': 'Only locked categories can change their position.'})
+        for category in categories:
+            category.display_order = ordered_category_ids.index(category.id)
+        cls.objects.bulk_update(categories, ['display_order'])
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+    def ensure_editable(self):
+        if self.voting_status != CategoryVotingStatus.LOCKED:
+            raise ValidationError({NON_FIELD_ERRORS: 'Only locked categories can be edited.'})
 
     def ensure_open_for_voting(self):
         if self.voting_status != CategoryVotingStatus.OPEN:
