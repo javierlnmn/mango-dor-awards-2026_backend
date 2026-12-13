@@ -24,6 +24,7 @@ class LiveVotingView(APIView):
                 'voting_unlock_datetime': site_parameters.voting_unlock_datetime,
                 'is_voting_unlocked': site_parameters.is_voting_unlocked,
                 'live_category_id': live_category.id if live_category else None,
+                'is_gala_finished': Category.is_gala_finished(),
             }
         )
         return Response(serializer.data)

@@ -195,6 +195,15 @@ class LiveVotingEndpointTests(VotingTestCase):
         self.set_category_voting_status(CategoryVotingStatus.LOCKED)
         self.assertIsNone(self.get_live_category_id())
 
+    def test_reports_gala_finished_when_every_category_is_revealed(self):
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        self.assertTrue(self.client.get('/api/v1/voting/live/').data['is_gala_finished'])
+
+    def test_reports_gala_running_while_a_category_is_not_revealed(self):
+        self.create_category('NXT', CategoryVotingStatus.LOCKED, display_order=1)
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        self.assertFalse(self.client.get('/api/v1/voting/live/').data['is_gala_finished'])
+
 
 class VotingStatusEndpointTests(VotingTestCase):
     def post_status_action(self, category, action):

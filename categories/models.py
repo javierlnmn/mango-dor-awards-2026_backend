@@ -64,6 +64,11 @@ class Category(models.Model):
         self.save(update_fields=['voting_status'])
 
     @classmethod
+    def is_gala_finished(cls):
+        unrevealed_categories = cls.objects.exclude(voting_status=CategoryVotingStatus.REVEALED)
+        return cls.objects.exists() and not unrevealed_categories.exists()
+
+    @classmethod
     @transaction.atomic
     def reorder(cls, ordered_category_ids):
         categories = list(cls.objects.all())
