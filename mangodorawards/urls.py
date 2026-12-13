@@ -27,5 +27,6 @@ urlpatterns = [
     # API URLs
     path('api/v1/auth/', include('accounts.urls')),
     path('api/v1/categories/', include('categories.urls')),
+    path('api/v1/nominees/', include('nominees.urls')),
     path('api/v1/voting/', include('voting.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
