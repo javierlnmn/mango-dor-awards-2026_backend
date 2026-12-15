@@ -147,8 +147,8 @@ All routes are prefixed with `/api/v1/`.
 | `voting/`     | `live/`, `categories/{id}/board/`, `categories/{id}/ballot/`                     |
 |               | `categories/{id}/open/`, `categories/{id}/close/`, `categories/{id}/reveal/` (staff) |
 
-- `live/` — the unlock datetime, the id of the live category, and `is_gala_finished` (every category is
-  revealed). Clients poll it.
+- `live/` — the unlock datetime, the id of the live category, `is_gala_finished` (every category is
+  revealed) and `category_count`, which counts locked categories too. Clients poll it.
 - `categories/{id}/board/` — voting status, voter count, the tally and the user's own votes. While the category is
   open or closed, tally entries carry `nominee: null`; once revealed, they carry the nominee id.
 - `categories/{id}/ballot/` (`PUT`) — replaces the user's votes in the category with the given list of
