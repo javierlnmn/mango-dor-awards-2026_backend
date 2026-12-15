@@ -46,3 +46,4 @@ class LiveVotingSerializer(serializers.Serializer):
     is_voting_unlocked = serializers.BooleanField()
     live_category_id = serializers.IntegerField(allow_null=True)
     is_gala_finished = serializers.BooleanField()
+    category_count = serializers.IntegerField()
