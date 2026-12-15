@@ -27,7 +27,7 @@ model linked by a `OneToOneField`:
 | `moment` | `MomentDetails` | date it happened, people involved (M2M to `person` nominees)        |
 | `image`  | —               | fully described by the shared name, description and image           |
 
-Every nominee, whatever its type, can have one image. The API also returns a 500 px square WebP `thumbnail` of it.
+Every nominee, whatever its type, can have one image. The API also returns a WebP `thumbnail` of it, at most 500 px on its longest side.
 `gender` and `nationalities` are plain text on `PersonDetails` — no lookup tables — with
 `nationalities` holding a comma-separated list.
 
