@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',
     'jet.dashboard',
     'django_extensions',
+    'imagekit',
     # Custom apps
     'accounts',
     'common',
