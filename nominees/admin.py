@@ -1,11 +1,6 @@
 from django.contrib import admin
 
-from .models import MomentDetails, Nominee, NomineeImage, NomineeType, PersonDetails
-
-
-class NomineeImageInline(admin.TabularInline):
-    model = NomineeImage
-    extra = 1
+from .models import MomentDetails, Nominee, NomineeType, PersonDetails
 
 
 class PersonDetailsInline(admin.StackedInline):
@@ -36,9 +31,6 @@ class NomineeAdmin(admin.ModelAdmin):
     list_filter = ('type',)
 
     def get_inline_instances(self, request, obj=None):
-        inline_classes = [NomineeImageInline]
-
-        if obj is not None and obj.type in DETAIL_INLINES:
-            inline_classes.append(DETAIL_INLINES[obj.type])
-
-        return [inline_class(self.model, self.admin_site) for inline_class in inline_classes]
+        if obj is None or obj.type not in DETAIL_INLINES:
+            return []
+        return [DETAIL_INLINES[obj.type](self.model, self.admin_site)]

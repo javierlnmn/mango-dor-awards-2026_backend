@@ -10,7 +10,7 @@ Development runs directly on your machine (no Docker). Docker is only used for p
 | ------------ | --------------------------------------------------------------------- |
 | `accounts`   | Custom user model, JWT auth, Google OAuth, email whitelist            |
 | `common`     | Site-wide singleton parameters                                        |
-| `nominees`   | Nominees of every type, their images, and per-type detail models      |
+| `nominees`   | Nominees of every type, their image, and per-type detail models       |
 | `categories` | Award categories                                                      |
 | `voting`     | `Vote` model, live state, boards, ballots and status actions          |
 
@@ -25,9 +25,9 @@ model linked by a `OneToOneField`:
 | -------- | --------------- | ------------------------------------------------------------------- |
 | `person` | `PersonDetails` | age, gender, nationalities, education, experience, skills, languages, LinkedIn |
 | `moment` | `MomentDetails` | date it happened, people involved (M2M to `person` nominees)        |
-| `image`  | —               | fully described by the shared name, description and images          |
+| `image`  | —               | fully described by the shared name, description and image           |
 
-Every nominee, whatever its type, can have images (`NomineeImage`), one of which is the main one.
+Every nominee, whatever its type, can have one image. The API also returns a 500 px square WebP `thumbnail` of it.
 `gender` and `nationalities` are plain text on `PersonDetails` — no lookup tables — with
 `nationalities` holding a comma-separated list.
 
@@ -161,7 +161,7 @@ All routes are prefixed with `/api/v1/`.
   change their position.
 - `nominees/` — staff-only create, update and delete. The type-specific `details` are optional, and are written in
   the same request when given. The type cannot change after creation. A nominee of a category that is not locked cannot be deleted.
-- `image/` (`PUT`, multipart) — sets the category image, or replaces the nominee's images with one main image.
+- `image/` (`PUT`, multipart) — sets or replaces the category or nominee image.
 
 Locked categories are hidden from non-staff users in every endpoint above and in `categories/`. See
 [Live voting](#live-voting).

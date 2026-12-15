@@ -2,26 +2,13 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from rest_framework import serializers
 
-from .models import MomentDetails, Nominee, NomineeImage, NomineeType, PersonDetails
-
-
-class NomineeImageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = NomineeImage
-        fields = '__all__'
+from .models import MomentDetails, Nominee, NomineeType, PersonDetails
 
 
 class NomineeLiteSerializer(serializers.ModelSerializer):
-    images = NomineeImageSerializer(many=True, read_only=True)
-
     class Meta:
         model = Nominee
-        fields = (
-            'id',
-            'type',
-            'name',
-            'images',
-        )
+        fields = ('id', 'type', 'name')
 
 
 class PersonDetailsSerializer(serializers.ModelSerializer):
@@ -47,7 +34,7 @@ NOMINEE_DETAILS = {
 
 
 class NomineeSerializer(serializers.ModelSerializer):
-    images = NomineeImageSerializer(many=True, read_only=True)
+    thumbnail = serializers.ImageField(read_only=True)
     details = serializers.SerializerMethodField()
 
     def get_details(self, obj):
@@ -136,5 +123,8 @@ class NomineeWriteSerializer(serializers.ModelSerializer):
         return NomineeSerializer(instance, context=self.context).data
 
 
-class NomineeMainImageSerializer(serializers.Serializer):
-    image = serializers.ImageField()
+class NomineeImageWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Nominee
+        fields = ('image',)
+        extra_kwargs = {'image': {'required': True, 'allow_null': False}}

@@ -1,3 +1,9 @@
+import io
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from PIL import Image
 from rest_framework.test import APITestCase
 
 from accounts.models import CustomUser
@@ -68,3 +74,31 @@ class NomineeManagementEndpointTests(APITestCase):
     def test_rejects_voter(self):
         self.client.force_authenticate(CustomUser.objects.create_user(username='voter@example.com'))
         self.assertEqual(self.client.get('/api/v1/nominees/nominees/').status_code, 403)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class NomineeImageEndpointTests(APITestCase):
+    def setUp(self):
+        admin = CustomUser.objects.create_user(username='admin@example.com', is_staff=True)
+        self.client.force_authenticate(admin)
+        self.nominee = Nominee.objects.create(name='Lucía', type=NomineeType.IMAGE)
+
+    def put_image(self, file_name):
+        png_bytes = io.BytesIO()
+        Image.new('RGB', (1, 1)).save(png_bytes, format='PNG')
+        upload = SimpleUploadedFile(file_name, png_bytes.getvalue(), content_type='image/png')
+        return self.client.put(
+            f'/api/v1/nominees/nominees/{self.nominee.id}/image/', {'image': upload}, format='multipart'
+        )
+
+    def test_sets_the_nominee_image(self):
+        response = self.put_image('first.png')
+        self.assertEqual(response.status_code, 200)
+        self.nominee.refresh_from_db()
+        self.assertTrue(self.nominee.image.name.startswith('nominee_images/first'))
+
+    def test_replaces_the_previous_image(self):
+        self.put_image('first.png')
+        self.put_image('second.png')
+        self.nominee.refresh_from_db()
+        self.assertTrue(self.nominee.image.name.startswith('nominee_images/second'))

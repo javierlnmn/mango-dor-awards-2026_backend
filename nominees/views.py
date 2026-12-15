@@ -1,4 +1,3 @@
-from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -8,14 +7,14 @@ from rest_framework.response import Response
 
 from categories.models import CategoryVotingStatus
 
-from .models import Nominee, NomineeImage
-from .serializers import NomineeMainImageSerializer, NomineeSerializer, NomineeWriteSerializer
+from .models import Nominee
+from .serializers import NomineeImageWriteSerializer, NomineeSerializer, NomineeWriteSerializer
 
 
 class NomineeViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminUser]
     queryset = Nominee.objects.order_by('type', 'name').prefetch_related(
-        'images', 'person_details', 'moment_details__people__images'
+        'person_details', 'moment_details__people'
     )
 
     def get_serializer_class(self):
@@ -31,11 +30,7 @@ class NomineeViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['put'], parser_classes=[MultiPartParser])
     def image(self, request, pk=None):
         nominee = self.get_object()
-        serializer = NomineeMainImageSerializer(data=request.data)
+        serializer = NomineeImageWriteSerializer(nominee, data=request.data)
         serializer.is_valid(raise_exception=True)
-        with transaction.atomic():
-            nominee.images.all().delete()
-            NomineeImage.objects.create(
-                nominee=nominee, image=serializer.validated_data['image'], main_image=True
-            )
-        return Response(NomineeSerializer(self.get_object(), context={'request': request}).data)
+        serializer.save()
+        return Response(NomineeSerializer(nominee, context={'request': request}).data)

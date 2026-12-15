@@ -1,5 +1,8 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from imagekit.models import ImageSpecField
+
+from common.image_specs import SquareThumbnail
 
 
 class NomineeType(models.TextChoices):
@@ -12,29 +15,11 @@ class Nominee(models.Model):
     type = models.CharField(max_length=16, choices=NomineeType.choices)
     name = models.CharField(max_length=255)
     description = models.TextField(null=True, blank=True)
+    image = models.ImageField(upload_to='nominee_images/', null=True, blank=True)
+    thumbnail = ImageSpecField(source='image', spec=SquareThumbnail)
 
     def __str__(self):
         return f'{self.name} ({self.get_type_display()})'
-
-
-class NomineeImage(models.Model):
-    nominee = models.ForeignKey(Nominee, on_delete=models.CASCADE, related_name='images')
-    image = models.ImageField(upload_to='nominee_images/')
-    main_image = models.BooleanField(default=False)
-
-    def save(self, *args, **kwargs):
-        siblings = NomineeImage.objects.filter(nominee=self.nominee).exclude(id=self.id)
-
-        if not self.main_image:
-            # The first image of a nominee becomes its main one.
-            self.main_image = not siblings.filter(main_image=True).exists()
-            return super().save(*args, **kwargs)
-
-        super().save(*args, **kwargs)
-        siblings.filter(main_image=True).update(main_image=False)
-
-    def __str__(self):
-        return f'{self.nominee.name} - image {self.id}'
 
 
 class NomineeDetails(models.Model):
