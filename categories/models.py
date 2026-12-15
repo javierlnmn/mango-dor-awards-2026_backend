@@ -5,7 +5,7 @@ from django.db.models.functions import Coalesce
 from django.utils.text import slugify
 from imagekit.models import ImageSpecField
 
-from common.image_specs import SquareThumbnail
+from common.image_specs import Thumbnail
 from common.models import SiteParameters
 from nominees.models import Nominee, NomineeType
 
@@ -32,7 +32,7 @@ class Category(models.Model):
     nominee_type = models.CharField(max_length=16, choices=NomineeType.choices)
     nominees = models.ManyToManyField(Nominee, related_name='categories', blank=True)
     image = models.ImageField(upload_to='category_images/', null=True, blank=True)
-    thumbnail = ImageSpecField(source='image', spec=SquareThumbnail)
+    thumbnail = ImageSpecField(source='image', spec=Thumbnail)
     description = models.TextField(null=True, blank=True)
     slug = models.SlugField(unique=True)
     voting_status = models.CharField(

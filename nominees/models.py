@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from imagekit.models import ImageSpecField
 
-from common.image_specs import SquareThumbnail
+from common.image_specs import Thumbnail
 
 
 class NomineeType(models.TextChoices):
@@ -16,7 +16,7 @@ class Nominee(models.Model):
     name = models.CharField(max_length=255)
     description = models.TextField(null=True, blank=True)
     image = models.ImageField(upload_to='nominee_images/', null=True, blank=True)
-    thumbnail = ImageSpecField(source='image', spec=SquareThumbnail)
+    thumbnail = ImageSpecField(source='image', spec=Thumbnail)
 
     def __str__(self):
         return f'{self.name} ({self.get_type_display()})'
