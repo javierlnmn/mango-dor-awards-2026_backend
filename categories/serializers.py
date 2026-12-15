@@ -9,6 +9,7 @@ from .models import Category
 
 class CategorySerializer(serializers.ModelSerializer):
     nominees = NomineeSerializer(many=True, read_only=True)
+    thumbnail = serializers.ImageField(read_only=True)
 
     class Meta:
         model = Category
