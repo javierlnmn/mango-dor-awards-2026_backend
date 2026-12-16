@@ -141,7 +141,7 @@ All routes are prefixed with `/api/v1/`.
 
 | Prefix        | Endpoints                                                                       |
 | ------------- | ------------------------------------------------------------------------------- |
-| `auth/`       | `profile/`, `logout/`, `token/`, `token/refresh/`, `google-auth/`               |
+| `auth/`       | `profile/`, `logout/`, `token/`, `token/refresh/`, `google-auth/`, `whitelist/` |
 | `categories/` | `categories/`, `categories/{id}/`, `categories/{id}/image/`, `categories/order/` (writes: staff) |
 | `nominees/`   | `nominees/`, `nominees/{id}/`, `nominees/{id}/image/` (staff)                   |
 | `voting/`     | `live/`, `categories/{id}/board/`, `categories/{id}/ballot/`                     |
@@ -162,6 +162,9 @@ All routes are prefixed with `/api/v1/`.
 - `nominees/` — staff-only create, update and delete. The type-specific `details` are optional, and are written in
   the same request when given. The type cannot change after creation. A nominee of a category that is not locked cannot be deleted.
 - `image/` (`PUT`, multipart) — sets or replaces the category or nominee image.
+- `auth/whitelist/` — staff only. `GET` lists the whitelisted emails, `DELETE whitelist/{id}/` removes one, and
+  `POST` with `{"emails": [...]}` adds many at once in lowercase. It returns `added_emails` and the
+  `skipped_emails` that were already in the list.
 
 Locked categories are hidden from non-staff users in every endpoint above and in `categories/`. See
 [Live voting](#live-voting).
