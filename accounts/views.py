@@ -1,8 +1,8 @@
 from django.conf import settings
 from google.auth.transport import requests
 from google.oauth2 import id_token
-from rest_framework import generics, permissions, status
-from rest_framework.permissions import AllowAny
+from rest_framework import generics, mixins, permissions, status, viewsets
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
@@ -10,7 +10,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import CustomUser, EmailWhitelist
-from .serializers import CustomUserSerializer
+from .serializers import CustomUserSerializer, EmailWhitelistBatchWriteSerializer, EmailWhitelistSerializer
 
 
 class UserProfileView(generics.RetrieveUpdateAPIView):
@@ -19,6 +19,21 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class EmailWhitelistViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAdminUser]
+    queryset = EmailWhitelist.objects.order_by('email')
+    serializer_class = EmailWhitelistSerializer
+
+    def create(self, request):
+        serializer = EmailWhitelistBatchWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        added_emails, skipped_emails = EmailWhitelist.add_emails(serializer.validated_data['emails'])
+        return Response(
+            {'added_emails': added_emails, 'skipped_emails': skipped_emails},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):

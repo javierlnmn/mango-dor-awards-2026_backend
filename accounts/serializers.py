@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import CustomUser
+from .models import CustomUser, EmailWhitelist
 
 
 class CustomUserSerializer(serializers.ModelSerializer):
@@ -16,3 +16,13 @@ class CustomUserSerializer(serializers.ModelSerializer):
             'is_staff',
         )
         read_only_fields = ('id', 'date_joined', 'last_login', 'is_staff')
+
+
+class EmailWhitelistSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EmailWhitelist
+        fields = ('id', 'email')
+
+
+class EmailWhitelistBatchWriteSerializer(serializers.Serializer):
+    emails = serializers.ListField(child=serializers.EmailField(), allow_empty=False)

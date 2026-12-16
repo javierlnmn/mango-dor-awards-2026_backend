@@ -1,7 +1,17 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from .views import CustomTokenObtainPairView, GoogleAuthView, LogoutView, UserProfileView
+from .views import (
+    CustomTokenObtainPairView,
+    EmailWhitelistViewSet,
+    GoogleAuthView,
+    LogoutView,
+    UserProfileView,
+)
+
+router = DefaultRouter()
+router.register(r'whitelist', EmailWhitelistViewSet, basename='whitelist')
 
 urlpatterns = [
     path('profile/', UserProfileView.as_view(), name='profile'),
@@ -11,4 +21,5 @@ urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     # Google auth endpoints
     path('google-auth/', GoogleAuthView.as_view(), name='google_auth_view'),
+    path('', include(router.urls)),
 ]

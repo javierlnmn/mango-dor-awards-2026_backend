@@ -45,6 +45,14 @@ class EmailWhitelist(models.Model):
     def is_whitelisted(cls, email):
         return cls.objects.filter(email__iexact=email).exists()
 
+    @classmethod
+    def add_emails(cls, emails):
+        whitelisted_emails = {email.lower() for email in cls.objects.values_list('email', flat=True)}
+        requested_emails = {email.lower() for email in emails}
+        added_emails = sorted(requested_emails - whitelisted_emails)
+        cls.objects.bulk_create(cls(email=email) for email in added_emails)
+        return added_emails, sorted(requested_emails & whitelisted_emails)
+
     class Meta:
         verbose_name = 'Email Whitelist'
         verbose_name_plural = 'Email Whitelist'
