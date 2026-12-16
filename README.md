@@ -159,7 +159,7 @@ All routes are prefixed with `/api/v1/`.
   category's `nominee_type`.
 - `categories/order/` (`PUT`) — sets the gala order from the full list of category ids. Only locked categories can
   change their position.
-- `nominees/` — staff-only create, update and delete. The type-specific `details` are optional, and are written in
+- `nominees/` — staff-only create, update and delete. The type-specific `details` and each of their fields are optional, and are written in
   the same request when given. The type cannot change after creation. A nominee of a category that is not locked cannot be deleted.
 - `image/` (`PUT`, multipart) — sets or replaces the category or nominee image.
 - `auth/whitelist/` — staff only. `GET` lists the whitelisted emails, `DELETE whitelist/{id}/` removes one, and
