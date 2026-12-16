@@ -44,10 +44,19 @@ class NomineeManagementEndpointTests(APITestCase):
         self.assertEqual(response.status_code, 201)
         self.assertIsNone(response.data['details'])
 
-    def test_rejects_incomplete_person_details(self):
+    def test_admin_creates_person_with_partial_details(self):
         response = self.client.post(
             '/api/v1/nominees/nominees/',
             {'type': NomineeType.PERSON, 'name': 'Lucía', 'details': {'age': 29}},
+            format='json',
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Nominee.objects.get(name='Lucía').person_details.languages, '')
+
+    def test_rejects_invalid_person_details(self):
+        response = self.client.post(
+            '/api/v1/nominees/nominees/',
+            {'type': NomineeType.PERSON, 'name': 'Lucía', 'details': {'linkedin_profile': 'no-es-una-url'}},
             format='json',
         )
         self.assertEqual(response.status_code, 400)
