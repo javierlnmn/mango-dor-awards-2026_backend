@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from rest_framework.test import APITestCase
 
 from .models import CustomUser, EmailWhitelist
@@ -40,7 +42,35 @@ class EmailWhitelistEndpointTests(APITestCase):
         self.assertEqual(response.status_code, 204)
         self.assertFalse(EmailWhitelist.objects.exists())
 
+    def test_admin_grants_staff_to_existing_user(self):
+        whitelisted_email = EmailWhitelist.objects.create(email='ana@example.com')
+        guest = CustomUser.objects.create_user(username='ana@example.com')
+        response = self.client.patch(
+            f'{WHITELIST_URL}{whitelisted_email.id}/', {'is_staff': True}, format='json'
+        )
+        self.assertEqual(response.status_code, 200)
+        guest.refresh_from_db()
+        self.assertTrue(guest.is_staff)
+
+    def test_admin_cannot_remove_own_staff(self):
+        whitelisted_email = EmailWhitelist.objects.create(email='admin@example.com', is_staff=True)
+        response = self.client.patch(
+            f'{WHITELIST_URL}{whitelisted_email.id}/', {'is_staff': False}, format='json'
+        )
+        self.assertEqual(response.status_code, 400)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_staff)
+
     def test_non_staff_cannot_list_whitelist(self):
         voter = CustomUser.objects.create_user(username='voter@example.com')
         self.client.force_authenticate(voter)
         self.assertEqual(self.client.get(WHITELIST_URL).status_code, 403)
+
+
+class GoogleAuthEndpointTests(APITestCase):
+    @patch('accounts.views.id_token.verify_oauth2_token', return_value={'email': 'ana@example.com'})
+    def test_first_login_takes_staff_from_whitelist(self, _verify_token):
+        EmailWhitelist.objects.create(email='ana@example.com', is_staff=True)
+        response = self.client.post('/api/v1/auth/google-auth/', {'credential': 'token'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(CustomUser.objects.get(username='ana@example.com').is_staff)

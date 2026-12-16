@@ -12,6 +12,6 @@ class CustomUserAdmin(admin.ModelAdmin):
 
 @admin.register(EmailWhitelist)
 class EmailWhitelistAdmin(admin.ModelAdmin):
-    list_display = ('email',)
+    list_display = ('email', 'is_staff')
     search_fields = ('email',)
-    list_filter = ('email',)
+    list_filter = ('is_staff',)

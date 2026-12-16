@@ -37,13 +37,21 @@ class CustomUser(AbstractUser):
 
 class EmailWhitelist(models.Model):
     email = models.EmailField(unique=True)
+    # Source of truth for CustomUser.is_staff: change it with change_staff_access() so the user stays in sync.
+    # Editing CustomUser.is_staff directly (e.g. in the Django admin) leaves this flag out of date.
+    is_staff = models.BooleanField(default=False)
 
     def __str__(self):
         return self.email
 
     @classmethod
-    def is_whitelisted(cls, email):
-        return cls.objects.filter(email__iexact=email).exists()
+    def find_by_email(cls, email):
+        return cls.objects.filter(email__iexact=email).first()
+
+    def change_staff_access(self, is_staff):
+        self.is_staff = is_staff
+        self.save(update_fields=['is_staff'])
+        CustomUser.objects.filter(username__iexact=self.email).update(is_staff=is_staff)
 
     @classmethod
     def add_emails(cls, emails):

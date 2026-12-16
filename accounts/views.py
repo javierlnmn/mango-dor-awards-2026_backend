@@ -2,6 +2,7 @@ from django.conf import settings
 from google.auth.transport import requests
 from google.oauth2 import id_token
 from rest_framework import generics, mixins, permissions, status, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,7 +22,9 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
         return self.request.user
 
 
-class EmailWhitelistViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class EmailWhitelistViewSet(
+    mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet
+):
     permission_classes = [IsAdminUser]
     queryset = EmailWhitelist.objects.order_by('email')
     serializer_class = EmailWhitelistSerializer
@@ -34,6 +37,14 @@ class EmailWhitelistViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, vie
             {'added_emails': added_emails, 'skipped_emails': skipped_emails},
             status=status.HTTP_201_CREATED,
         )
+
+    def perform_update(self, serializer):
+        whitelisted_email = serializer.instance
+        is_staff = serializer.validated_data.get('is_staff', whitelisted_email.is_staff)
+        is_own_email = whitelisted_email.email.lower() == self.request.user.username.lower()
+        if is_own_email and not is_staff:
+            raise ValidationError({'is_staff': 'No puedes quitarte tus propios permisos de administrador.'})
+        whitelisted_email.change_staff_access(is_staff)
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -75,7 +86,8 @@ class GoogleAuthView(APIView):
 
         email = user_data.get('email')
 
-        if not EmailWhitelist.is_whitelisted(email):
+        whitelisted_email = EmailWhitelist.find_by_email(email)
+        if whitelisted_email is None:
             return Response({'error': 'Lo sentimos, no tienes acceso'}, status=status.HTTP_403_FORBIDDEN)
 
         first_name = user_data.get('given_name', '')
@@ -86,6 +98,7 @@ class GoogleAuthView(APIView):
             defaults={
                 'first_name': first_name,
                 'last_name': last_name,
+                'is_staff': whitelisted_email.is_staff,
             },
         )
         user_serializer = CustomUserSerializer(user)

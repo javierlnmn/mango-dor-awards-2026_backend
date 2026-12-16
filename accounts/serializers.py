@@ -21,7 +21,8 @@ class CustomUserSerializer(serializers.ModelSerializer):
 class EmailWhitelistSerializer(serializers.ModelSerializer):
     class Meta:
         model = EmailWhitelist
-        fields = ('id', 'email')
+        fields = ('id', 'email', 'is_staff')
+        read_only_fields = ('id', 'email')
 
 
 class EmailWhitelistBatchWriteSerializer(serializers.Serializer):
