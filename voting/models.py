@@ -42,13 +42,13 @@ class Vote(models.Model):
         errors = {}
 
         if not self.category.is_nominee_eligible(self.nominee):
-            errors['nominee'] = 'This nominee is not running in this category.'
+            errors['nominee'] = 'Este nominado no compite en esta categoría.'
 
         if votes_qs.filter(nominee=self.nominee).exists():
-            errors['nominee'] = 'You have already voted for this nominee in this category.'
+            errors['nominee'] = 'Ya has votado a este nominado en esta categoría.'
 
         if votes_qs.filter(points=self.points).exists():
-            errors['points'] = f'You have already given {self.get_points_display()} in this category.'
+            errors['points'] = f'Ya has dado {self.points} puntos en esta categoría.'
 
         if errors:
             raise ValidationError(errors)

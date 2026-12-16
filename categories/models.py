@@ -60,7 +60,7 @@ class Category(models.Model):
     def move_to_voting_status(self, new_voting_status):
         if NEXT_VOTING_STATUS.get(self.voting_status) != new_voting_status:
             raise ValidationError(
-                {'voting_status': f'Cannot move from {self.voting_status} to {new_voting_status}.'}
+                {'voting_status': f'No se puede pasar de {self.voting_status} a {new_voting_status}.'}
             )
         self.voting_status = new_voting_status
         self.clean()
@@ -77,11 +77,13 @@ class Category(models.Model):
         categories = list(cls.objects.all())
         current_category_ids = [category.id for category in categories]
         if sorted(ordered_category_ids) != sorted(current_category_ids):
-            raise ValidationError({'categories': 'The new order must list every category once.'})
+            raise ValidationError({'categories': 'El nuevo orden debe incluir cada categoría una sola vez.'})
         for category in categories:
             has_moved = ordered_category_ids.index(category.id) != current_category_ids.index(category.id)
             if has_moved and category.voting_status != CategoryVotingStatus.LOCKED:
-                raise ValidationError({'categories': 'Only locked categories can change their position.'})
+                raise ValidationError(
+                    {'categories': 'Solo las categorías bloqueadas pueden cambiar de posición.'}
+                )
         for category in categories:
             category.display_order = ordered_category_ids.index(category.id)
         cls.objects.bulk_update(categories, ['display_order'])
@@ -93,11 +95,11 @@ class Category(models.Model):
 
     def ensure_editable(self):
         if self.voting_status != CategoryVotingStatus.LOCKED:
-            raise ValidationError({NON_FIELD_ERRORS: 'Only locked categories can be edited.'})
+            raise ValidationError({NON_FIELD_ERRORS: 'Solo se pueden editar las categorías bloqueadas.'})
 
     def ensure_open_for_voting(self):
         if self.voting_status != CategoryVotingStatus.OPEN:
-            raise ValidationError({NON_FIELD_ERRORS: 'This category is not open for voting.'})
+            raise ValidationError({NON_FIELD_ERRORS: 'Esta categoría no está abierta a votación.'})
 
     def rank_nominees(self):
         votes_in_category = Q(votes__category=self)
@@ -117,14 +119,14 @@ class Category(models.Model):
             return
 
         if not SiteParameters.load().is_voting_unlocked:
-            raise ValidationError({'voting_status': 'Voting is not unlocked yet.'})
+            raise ValidationError({'voting_status': 'La votación todavía no está desbloqueada.'})
 
         if self.voting_status in LIVE_VOTING_STATUSES:
             other_live_category = (
                 Category.objects.filter(voting_status__in=LIVE_VOTING_STATUSES).exclude(pk=self.pk).first()
             )
             if other_live_category:
-                raise ValidationError({'voting_status': f'{other_live_category} is already live.'})
+                raise ValidationError({'voting_status': f'{other_live_category} ya está en directo.'})
 
     def __str__(self):
         return f'{self.name} ({self.code})'

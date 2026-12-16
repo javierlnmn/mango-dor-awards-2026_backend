@@ -31,7 +31,7 @@ class NomineeDetails(models.Model):
     def clean(self):
         if self.nominee_id and self.nominee.type != self.nominee_type:
             raise ValidationError(
-                {'nominee': f'Nominee must be of type {NomineeType(self.nominee_type).label}.'}
+                {'nominee': f'El nominado debe ser de tipo {NomineeType(self.nominee_type).label}.'}
             )
 
 

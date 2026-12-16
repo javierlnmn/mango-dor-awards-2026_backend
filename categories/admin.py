@@ -33,7 +33,7 @@ class CategoryAdminForm(forms.ModelForm):
             wrong_type = [nominee.name for nominee in nominees if nominee.type != nominee_type]
             if wrong_type:
                 label = NomineeType(nominee_type).label
-                raise forms.ValidationError({'nominees': f'Not of type {label}: {", ".join(wrong_type)}.'})
+                raise forms.ValidationError({'nominees': f'No son de tipo {label}: {", ".join(wrong_type)}.'})
 
         return cleaned_data
 

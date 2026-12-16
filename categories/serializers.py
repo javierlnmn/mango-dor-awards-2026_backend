@@ -30,8 +30,9 @@ class CategoryWriteSerializer(serializers.ModelSerializer):
         nominees = attrs.get('nominees', [])
         mismatched_names = [nominee.name for nominee in nominees if nominee.type != nominee_type]
         if mismatched_names:
+            mismatched_list = ', '.join(mismatched_names)
             raise serializers.ValidationError(
-                {'nominees': f'These nominees are not of the category type: {", ".join(mismatched_names)}.'}
+                {'nominees': f'Estos nominados no son del tipo de la categoría: {mismatched_list}.'}
             )
         return attrs
 

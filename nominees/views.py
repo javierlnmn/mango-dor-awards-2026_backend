@@ -24,7 +24,7 @@ class NomineeViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         if instance.categories.exclude(voting_status=CategoryVotingStatus.LOCKED).exists():
-            raise ValidationError('Nominees of a category that is already live cannot be deleted.')
+            raise ValidationError('No se puede eliminar un nominado de una categoría que ya está en directo.')
         instance.delete()
 
     @action(detail=True, methods=['put'], parser_classes=[MultiPartParser])

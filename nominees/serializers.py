@@ -83,7 +83,7 @@ class NomineeWriteSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         nominee_type = attrs.get('type', getattr(self.instance, 'type', None))
         if self.instance and nominee_type != self.instance.type:
-            raise serializers.ValidationError({'type': 'The type of a nominee cannot change.'})
+            raise serializers.ValidationError({'type': 'El tipo de un nominado no se puede cambiar.'})
 
         details_serializer_class = NOMINEE_DETAILS_WRITE_SERIALIZERS.get(nominee_type)
         details = attrs.pop('details', None)
