@@ -116,13 +116,11 @@ All routes start with `/api/v1/`.
 docker compose up --build -d
 ```
 
-- `web`: Gunicorn on port `8000` with 2 workers and 4 threads each. It runs `migrate` on start, and WhiteNoise
-  serves the static files.
+- `web`: Gunicorn on port `8000` with 2 workers and 4 threads each. On start, it runs `migrate` and
+  `generateimages`, which creates any missing image thumbnails. WhiteNoise serves the static files.
 - `media`: nginx serving `/media/` on port `80`.
 
 Both services read the same `.env`. The database, static files and media live in named volumes (`db_data`,
 `static_data`, `media_data`). SQLite runs in WAL mode so that the workers can read while a vote is written.
-
-After a deploy that changes image specs, run `poetry run python manage.py generateimages` in the `web` container.
 
 `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` are comma-separated lists in `.env`.
