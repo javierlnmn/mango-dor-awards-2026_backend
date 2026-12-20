@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from categories.models import Category, CategoryVotingStatus
+from categories.serializers import CategorySerializer
 
 from .models import Vote
 
@@ -39,6 +40,16 @@ class CategoryBoardSerializer(serializers.ModelSerializer):
         if not user.is_authenticated:
             return []
         return BallotPickSerializer(category.votes.filter(user=user), many=True).data
+
+
+class TallyEntrySerializer(serializers.Serializer):
+    nominee = serializers.IntegerField(source='id')
+    total_points = serializers.IntegerField()
+    total_votes = serializers.IntegerField()
+
+
+class CategoryResultsSerializer(CategorySerializer):
+    tally = TallyEntrySerializer(source='rank_nominees', many=True, read_only=True)
 
 
 class LiveVotingSerializer(serializers.Serializer):

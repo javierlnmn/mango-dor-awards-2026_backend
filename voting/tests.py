@@ -209,6 +209,25 @@ class LiveVotingEndpointTests(VotingTestCase):
         self.assertFalse(self.client.get('/api/v1/voting/live/').data['is_gala_finished'])
 
 
+class ResultsEndpointTests(VotingTestCase):
+    def get_results(self):
+        return self.client.get('/api/v1/voting/results/')
+
+    def test_rejects_while_gala_is_running(self):
+        response = self.get_results()
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_ranks_nominees_once_gala_is_finished(self):
+        self.cast_vote(self.voter, self.first_nominee, VotingPointChoice.ONE_POINT)
+        self.cast_vote(self.voter, self.second_nominee, VotingPointChoice.FOUR_POINTS)
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        response = self.get_results()
+        self.assertEqual(
+            [(entry['nominee'], entry['total_points']) for entry in response.data[0]['tally']],
+            [(self.second_nominee.id, 4), (self.first_nominee.id, 1), (self.third_nominee.id, 0)],
+        )
+
+
 class VotingStatusEndpointTests(VotingTestCase):
     def post_status_action(self, category, action):
         return self.client.post(f'/api/v1/voting/categories/{category.id}/{action}/')

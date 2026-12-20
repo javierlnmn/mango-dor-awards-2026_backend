@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,7 +10,12 @@ from categories.models import Category, CategoryVotingStatus
 from common.models import SiteParameters
 
 from .models import Vote
-from .serializers import BallotPickSerializer, CategoryBoardSerializer, LiveVotingSerializer
+from .serializers import (
+    BallotPickSerializer,
+    CategoryBoardSerializer,
+    CategoryResultsSerializer,
+    LiveVotingSerializer,
+)
 
 
 class LiveVotingView(APIView):
@@ -28,6 +33,20 @@ class LiveVotingView(APIView):
                 'category_count': Category.objects.count(),
             }
         )
+        return Response(serializer.data)
+
+
+class ResultsView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        if not Category.is_gala_finished():
+            raise PermissionDenied('Los resultados se publican cuando termina la gala.')
+        categories = Category.objects.prefetch_related(
+            'nominees__moment_details__people',
+            'nominees__person_details',
+        )
+        serializer = CategoryResultsSerializer(categories, many=True, context={'request': request})
         return Response(serializer.data)
 
 
