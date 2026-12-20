@@ -109,7 +109,7 @@ All routes start with `/api/v1/`.
 | `common/`     | Staff-only site parameters, such as the voting unlock datetime                 |
 | `categories/` | Categories with their nominees; staff can create, edit, reorder and add images |
 | `nominees/`   | Staff-only nominee management                                                  |
-| `voting/`     | Live state, category boards, ballots and the staff open, close and reveal actions |
+| `voting/`     | Live state, category boards, ballots, the staff open, close and reveal actions, and the final results after the gala |
 
 ## Deployment
 
