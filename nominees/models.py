@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 from imagekit.models import ImageSpecField
 
 from common.image_specs import Thumbnail
@@ -20,6 +21,20 @@ class Nominee(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.get_type_display()})'
+
+    def get_linked_people(self):
+        details_names = {NomineeType.MOMENT: 'moment_details', NomineeType.IMAGE: 'image_details'}
+        details_name = details_names.get(self.type)
+        details = getattr(self, details_name, None) if details_name else None
+        return details.people.all() if details else []
+
+    @classmethod
+    def featured_in_categories(cls):
+        return cls.objects.filter(
+            Q(categories__isnull=False)
+            | Q(moments__nominee__categories__isnull=False)
+            | Q(images__nominee__categories__isnull=False)
+        ).distinct()
 
 
 class NomineeDetails(models.Model):
