@@ -27,7 +27,7 @@ The frontend lives in a separate repository, `mango-dor-awards-2026_frontend`.
 ### Nominees
 
 All nominees share one `Nominee` model with a `type`: `person`, `moment` or `image`. Types with extra data have
-an optional detail model (`PersonDetails`, `MomentDetails`) linked one-to-one to the nominee.
+an optional detail model (`PersonDetails`, `MomentDetails`, `ImageDetails`) linked one-to-one to the nominee.
 
 To add a type, add the choice to `NomineeType`. If it needs extra fields, add a `NomineeDetails` subclass and
 register it in `nominees/serializers.py` and `nominees/admin.py`.
