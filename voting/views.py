@@ -8,13 +8,14 @@ from rest_framework.views import APIView
 
 from categories.models import Category, CategoryVotingStatus
 from common.models import SiteParameters
+from nominees.models import Nominee
 
 from .models import Vote
 from .serializers import (
     BallotPickSerializer,
     CategoryBoardSerializer,
-    CategoryResultsSerializer,
     LiveVotingSerializer,
+    ResultsSerializer,
 )
 
 
@@ -36,19 +37,59 @@ class LiveVotingView(APIView):
         return Response(serializer.data)
 
 
+PODIUM_SIZE = 3
+
+
 class ResultsView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
         if not Category.is_gala_finished():
             raise PermissionDenied('Los resultados se publican cuando termina la gala.')
-        categories = Category.objects.prefetch_related(
-            'nominees__moment_details__people',
-            'nominees__image_details__people',
-            'nominees__person_details',
+        categories = list(Category.objects.all())
+        nominees = list(
+            Nominee.featured_in_categories().prefetch_related(
+                'categories', 'person_details', 'moment_details__people', 'image_details__people'
+            )
         )
-        serializer = CategoryResultsSerializer(categories, many=True, context={'request': request})
+        for category in categories:
+            category.ranking = self.rank_category(category)
+        self.assign_podium_finishes(categories, nominees)
+
+        serializer = ResultsSerializer(
+            {'categories': categories, 'nominees': nominees}, context={'request': request}
+        )
         return Response(serializer.data)
+
+    @staticmethod
+    def rank_category(category):
+        ranked_nominees = list(category.rank_nominees())
+        return [
+            {
+                'nominee': nominee,
+                'place': 1 + sum(other.total_points > nominee.total_points for other in ranked_nominees),
+                'total_points': nominee.total_points,
+                'total_votes': nominee.total_votes,
+            }
+            for nominee in ranked_nominees
+        ]
+
+    @staticmethod
+    def assign_podium_finishes(categories, nominees):
+        nominees_by_id = {nominee.id: nominee for nominee in nominees}
+        for nominee in nominees:
+            nominee.podium_finishes = []
+
+        for category in categories:
+            for entry in category.ranking:
+                if entry['place'] > PODIUM_SIZE or entry['total_points'] == 0:
+                    continue
+                nominee = nominees_by_id[entry['nominee'].id]
+                nominee.podium_finishes.append({'category': category, 'place': entry['place'], 'via': None})
+                for person in nominee.get_linked_people():
+                    nominees_by_id[person.id].podium_finishes.append(
+                        {'category': category, 'place': entry['place'], 'via': nominee}
+                    )
 
 
 class CategoryVotingViewSet(viewsets.GenericViewSet):

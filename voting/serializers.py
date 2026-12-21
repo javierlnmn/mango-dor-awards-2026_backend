@@ -1,7 +1,8 @@
 from rest_framework import serializers
 
 from categories.models import Category, CategoryVotingStatus
-from categories.serializers import CategorySerializer
+from nominees.models import Nominee
+from nominees.serializers import NomineeLiteSerializer, NomineeSerializer
 
 from .models import Vote
 
@@ -48,8 +49,50 @@ class TallyEntrySerializer(serializers.Serializer):
     total_votes = serializers.IntegerField()
 
 
-class CategoryResultsSerializer(CategorySerializer):
-    tally = TallyEntrySerializer(source='rank_nominees', many=True, read_only=True)
+class CategorySummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ('id', 'name', 'slug')
+
+
+class NomineeSummarySerializer(serializers.ModelSerializer):
+    thumbnail = serializers.ImageField(read_only=True)
+
+    class Meta:
+        model = Nominee
+        fields = ('id', 'type', 'name', 'image', 'thumbnail')
+
+
+class RankingEntrySerializer(serializers.Serializer):
+    nominee = NomineeSummarySerializer()
+    place = serializers.IntegerField()
+    total_points = serializers.IntegerField()
+    total_votes = serializers.IntegerField()
+
+
+class CategoryResultsSerializer(serializers.ModelSerializer):
+    thumbnail = serializers.ImageField(read_only=True)
+    ranking = RankingEntrySerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Category
+        exclude = ('nominees',)
+
+
+class PodiumFinishSerializer(serializers.Serializer):
+    category = CategorySummarySerializer()
+    place = serializers.IntegerField()
+    via = NomineeLiteSerializer(allow_null=True)
+
+
+class NomineeResultsSerializer(NomineeSerializer):
+    categories = CategorySummarySerializer(many=True, read_only=True)
+    podium_finishes = PodiumFinishSerializer(many=True, read_only=True)
+
+
+class ResultsSerializer(serializers.Serializer):
+    categories = CategoryResultsSerializer(many=True)
+    nominees = NomineeResultsSerializer(many=True)
 
 
 class LiveVotingSerializer(serializers.Serializer):

@@ -8,7 +8,7 @@ from rest_framework.test import APITestCase
 from accounts.models import CustomUser
 from categories.models import Category, CategoryVotingStatus
 from common.models import SiteParameters
-from nominees.models import Nominee, NomineeType
+from nominees.models import ImageDetails, Nominee, NomineeType
 
 from .models import Vote, VotingPointChoice
 
@@ -217,15 +217,73 @@ class ResultsEndpointTests(VotingTestCase):
         response = self.get_results()
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
+    def get_podium_finishes(self, nominee):
+        nominees = self.get_results().data['nominees']
+        podium_finishes = next(entry['podium_finishes'] for entry in nominees if entry['id'] == nominee.id)
+        return [
+            (finish['category']['id'], finish['place'], finish['via'] and finish['via']['id'])
+            for finish in podium_finishes
+        ]
+
     def test_ranks_nominees_once_gala_is_finished(self):
         self.cast_vote(self.voter, self.first_nominee, VotingPointChoice.ONE_POINT)
         self.cast_vote(self.voter, self.second_nominee, VotingPointChoice.FOUR_POINTS)
         self.set_category_voting_status(CategoryVotingStatus.REVEALED)
-        response = self.get_results()
+        ranking = self.get_results().data['categories'][0]['ranking']
         self.assertEqual(
-            [(entry['nominee'], entry['total_points']) for entry in response.data[0]['tally']],
-            [(self.second_nominee.id, 4), (self.first_nominee.id, 1), (self.third_nominee.id, 0)],
+            [(entry['nominee']['id'], entry['place'], entry['total_points']) for entry in ranking],
+            [(self.second_nominee.id, 1, 4), (self.first_nominee.id, 2, 1), (self.third_nominee.id, 3, 0)],
         )
+
+    def test_shares_place_on_tied_points(self):
+        self.cast_vote(self.voter, self.first_nominee, VotingPointChoice.FOUR_POINTS)
+        self.cast_vote(self.other_voter, self.second_nominee, VotingPointChoice.FOUR_POINTS)
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        ranking = self.get_results().data['categories'][0]['ranking']
+        self.assertEqual([entry['place'] for entry in ranking], [1, 1, 3])
+
+    def test_reports_podium_finish_of_a_nominee(self):
+        self.cast_vote(self.voter, self.first_nominee, VotingPointChoice.FOUR_POINTS)
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        self.assertEqual(self.get_podium_finishes(self.first_nominee), [(self.category.id, 1, None)])
+
+    def test_skips_podium_finish_without_points(self):
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        self.assertEqual(self.get_podium_finishes(self.first_nominee), [])
+
+    def test_reports_podium_finish_of_people_linked_to_an_image(self):
+        image = Nominee.objects.create(type=NomineeType.IMAGE, name='Foto')
+        ImageDetails.objects.create(nominee=image).people.set([self.outsider_nominee])
+        self.category.nominees.add(image)
+        self.cast_vote(self.voter, image, VotingPointChoice.FOUR_POINTS)
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        self.assertEqual(self.get_podium_finishes(self.outsider_nominee), [(self.category.id, 1, image.id)])
+
+    def test_lists_category_nominees_once(self):
+        self.create_category('NXT', CategoryVotingStatus.REVEALED).nominees.set([self.first_nominee])
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        nominee_ids = [nominee['id'] for nominee in self.get_results().data['nominees']]
+        self.assertCountEqual(
+            nominee_ids, [self.first_nominee.id, self.second_nominee.id, self.third_nominee.id]
+        )
+
+    def test_lists_the_categories_of_each_nominee(self):
+        next_category = self.create_category('NXT', CategoryVotingStatus.REVEALED, display_order=2)
+        next_category.nominees.set([self.first_nominee])
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        nominees = self.get_results().data['nominees']
+        first_nominee = next(nominee for nominee in nominees if nominee['id'] == self.first_nominee.id)
+        self.assertEqual(
+            [category['id'] for category in first_nominee['categories']], [self.category.id, next_category.id]
+        )
+
+    def test_lists_people_linked_to_a_nominated_image(self):
+        image = Nominee.objects.create(type=NomineeType.IMAGE, name='Foto')
+        ImageDetails.objects.create(nominee=image).people.set([self.outsider_nominee])
+        self.category.nominees.add(image)
+        self.set_category_voting_status(CategoryVotingStatus.REVEALED)
+        nominee_ids = [nominee['id'] for nominee in self.get_results().data['nominees']]
+        self.assertIn(self.outsider_nominee.id, nominee_ids)
 
 
 class VotingStatusEndpointTests(VotingTestCase):
