@@ -14,7 +14,7 @@ from .serializers import NomineeImageWriteSerializer, NomineeSerializer, Nominee
 class NomineeViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminUser]
     queryset = Nominee.objects.order_by('type', 'name').prefetch_related(
-        'person_details', 'moment_details__people'
+        'person_details', 'moment_details__people', 'image_details__people'
     )
 
     def get_serializer_class(self):

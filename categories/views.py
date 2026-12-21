@@ -31,6 +31,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return Category.visible_to(self.request.user).prefetch_related(
             'nominees__moment_details__people',
+            'nominees__image_details__people',
             'nominees__person_details',
         )
 

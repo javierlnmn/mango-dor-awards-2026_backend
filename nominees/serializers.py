@@ -2,7 +2,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from rest_framework import serializers
 
-from .models import MomentDetails, Nominee, NomineeType, PersonDetails
+from .models import ImageDetails, MomentDetails, Nominee, NomineeType, PersonDetails
 
 
 class NomineeLiteSerializer(serializers.ModelSerializer):
@@ -25,11 +25,18 @@ class MomentDetailsSerializer(serializers.ModelSerializer):
         exclude = ('id', 'nominee')
 
 
-# Nominee types with extra structured data. Types missing from this map
-# (e.g. IMAGE) are fully described by the shared Nominee fields.
+class ImageDetailsSerializer(serializers.ModelSerializer):
+    people = NomineeLiteSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = ImageDetails
+        exclude = ('id', 'nominee')
+
+
 NOMINEE_DETAILS = {
     NomineeType.PERSON: ('person_details', PersonDetailsSerializer),
     NomineeType.MOMENT: ('moment_details', MomentDetailsSerializer),
+    NomineeType.IMAGE: ('image_details', ImageDetailsSerializer),
 }
 
 
@@ -67,9 +74,20 @@ class MomentDetailsWriteSerializer(serializers.ModelSerializer):
         fields = ('happened_on', 'people')
 
 
+class ImageDetailsWriteSerializer(serializers.ModelSerializer):
+    people = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Nominee.objects.filter(type=NomineeType.PERSON)
+    )
+
+    class Meta:
+        model = ImageDetails
+        fields = ('people',)
+
+
 NOMINEE_DETAILS_WRITE_SERIALIZERS = {
     NomineeType.PERSON: PersonDetailsSerializer,
     NomineeType.MOMENT: MomentDetailsWriteSerializer,
+    NomineeType.IMAGE: ImageDetailsWriteSerializer,
 }
 
 

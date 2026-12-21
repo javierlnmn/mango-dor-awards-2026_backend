@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import MomentDetails, Nominee, NomineeType, PersonDetails
+from .models import ImageDetails, MomentDetails, Nominee, NomineeType, PersonDetails
 
 
 class PersonDetailsInline(admin.StackedInline):
@@ -18,9 +18,18 @@ class MomentDetailsInline(admin.StackedInline):
     max_num = 1
 
 
+class ImageDetailsInline(admin.StackedInline):
+    model = ImageDetails
+    fk_name = 'nominee'
+    can_delete = False
+    min_num = 1
+    max_num = 1
+
+
 DETAIL_INLINES = {
     NomineeType.PERSON: PersonDetailsInline,
     NomineeType.MOMENT: MomentDetailsInline,
+    NomineeType.IMAGE: ImageDetailsInline,
 }
 
 

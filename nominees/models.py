@@ -76,3 +76,22 @@ class MomentDetails(NomineeDetails):
 
     def __str__(self):
         return f'{self.nominee.name} ({self.happened_on})'
+
+
+class ImageDetails(NomineeDetails):
+    nominee_type = NomineeType.IMAGE
+
+    nominee = models.OneToOneField(Nominee, on_delete=models.CASCADE, related_name='image_details')
+    people = models.ManyToManyField(
+        Nominee,
+        related_name='images',
+        blank=True,
+        limit_choices_to={'type': NomineeType.PERSON},
+    )
+
+    class Meta:
+        verbose_name = 'Image details'
+        verbose_name_plural = 'Image details'
+
+    def __str__(self):
+        return self.nominee.name

@@ -44,6 +44,7 @@ class ResultsView(APIView):
             raise PermissionDenied('Los resultados se publican cuando termina la gala.')
         categories = Category.objects.prefetch_related(
             'nominees__moment_details__people',
+            'nominees__image_details__people',
             'nominees__person_details',
         )
         serializer = CategoryResultsSerializer(categories, many=True, context={'request': request})

@@ -61,6 +61,27 @@ class NomineeManagementEndpointTests(APITestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_admin_creates_image_with_people(self):
+        person = Nominee.objects.create(type=NomineeType.PERSON, name='Lucía')
+        response = self.client.post(
+            '/api/v1/nominees/nominees/',
+            {'type': NomineeType.IMAGE, 'name': 'Foto de grupo', 'details': {'people': [person.id]}},
+            format='json',
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            response.data['details']['people'], [{'id': person.id, 'type': 'person', 'name': 'Lucía'}]
+        )
+
+    def test_rejects_image_with_non_person_people(self):
+        moment = Nominee.objects.create(type=NomineeType.MOMENT, name='La boda')
+        response = self.client.post(
+            '/api/v1/nominees/nominees/',
+            {'type': NomineeType.IMAGE, 'name': 'Foto de grupo', 'details': {'people': [moment.id]}},
+            format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_rejects_type_change(self):
         nominee = Nominee.objects.create(type=NomineeType.IMAGE, name='El gato')
         response = self.client.patch(
